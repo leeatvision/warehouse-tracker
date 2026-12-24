@@ -57,7 +57,9 @@ writeFileSync(join(out, 'manifest.webmanifest'), JSON.stringify({
 }, null, 2));
 
 const walk = d => readdirSync(d).flatMap(f => statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]);
-const files = ['./', ...walk(out).map(f => './' + relative(out, f)).filter(f => f !== './sw.js')];
+// The page is cached as './' only: some hosts (Cloudflare Pages) redirect /index.html to /, and a redirected page
+// cannot be served from the offline copy. Host-only files (_headers, .nojekyll) are not part of the app.
+const files = ['./', ...walk(out).map(f => './' + relative(out, f)).filter(f => !['./sw.js', './index.html', './_headers', './.nojekyll'].includes(f))];
 const fill = s => s.replaceAll('%%VERSION%%', version).replaceAll('%%APP_NAME%%', brand.name.replace(/[<&]/g, ''))
   .replaceAll('%%THEME_COLOR%%', brand.themeColor).replaceAll('%%FILES%%', JSON.stringify(files));
 for (const f of ['index.html', 'sw.js']) writeFileSync(join(out, f), fill(readFileSync(join(out, f), 'utf8')));

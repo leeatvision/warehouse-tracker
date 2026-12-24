@@ -2,8 +2,8 @@
 
 ## How it fits together
 
-- **The app** is a static web page (`src/`), built by `scripts/build.mjs` into `dist/` and published to GitHub Pages
-  by `.github/workflows/deploy.yml`. It works offline: entries are kept on the device and sent when the internet is back.
+- **The app** is a static web page (`src/`), built by `scripts/build.mjs` into `dist/` and published to Cloudflare
+  Pages (and, during the move, GitHub Pages) by `.github/workflows/deploy.yml`. It works offline: entries are kept on the device and sent when the internet is back.
 - **Branding** (name, colours, logo, icons, server address) is not in this repo. The build reads `brand/` if it exists,
   otherwise the neutral placeholders in `brand-default/`. The deploy workflow fetches `brand/` from a private repo.
 - **Data** lives in Supabase, in new tables and functions whose names start with `wh_` (`supabase/migrations/`).
@@ -34,8 +34,12 @@ Settings → Secrets and variables → Actions:
 | Secret | `BRAND_TOKEN` | Fine-grained token: only the brand repo, Contents read-only |
 | Variable | `BRAND_REPO` | `owner/brand-repo` |
 | Variable | `BRAND_PATH` | the app's folder in that repo |
+| Secret | `CLOUDFLARE_API_TOKEN` | Cloudflare API token: Account › Cloudflare Pages › Edit, for this account only |
+| Variable | `CLOUDFLARE_ACCOUNT_ID` | the Cloudflare account id (dashboard → Workers & Pages → right-hand column) |
+| Variable | `CLOUDFLARE_PAGES_PROJECT` | optional; the Pages project name, default `warehouse-tracker` |
 
-Settings → Pages → Source: **GitHub Actions**. The workflow refuses to build without the brand folder
+Cloudflare: create a Pages project (Direct Upload) named as above; the workflow uploads each build to it. While
+GitHub Pages is still on (Settings → Pages → Source: **GitHub Actions**), the old address keeps working too. The workflow refuses to build without the brand folder
 (`REQUIRE_BRAND=1`), so a missing setting fails the run instead of publishing placeholders.
 
 ## Billing delivery (Google Apps Script)
