@@ -1,6 +1,7 @@
 // A stand-in for the wh_ database functions, used only by the browser tests. Made-up people and jobs.
 // It follows the real functions closely enough to walk through every screen; the real logic is tested in SQL.
 export function createMock() {
+  let linked = null; let links = 0; let ended = false;
   const now = () => new Date().toISOString();
   const db = {
     settings: { timezone: 'America/Denver', idle_minutes: 10, overdue_days: 7, correction_days: 14, branch: { code: 'BR1', name: 'Branch One' } },
@@ -91,8 +92,11 @@ export function createMock() {
 
   return {
     db,
+    // Keys a host page hands out (window.deviceKey). unlink ends the current one; with true, there are no more.
+    link() { if (ended) return null; linked = 'linked-' + ++links; return linked; },
+    unlink(forGood) { linked = null; ended = !!forGood; },
     handle(fn, args) {
-      if (fn !== 'wh_delivery_claim' && args.p_key !== 'test-device-key') return [401, { message: 'wh: device key not accepted' }];
+      if (fn !== 'wh_delivery_claim' && args.p_key !== 'test-device-key' && (!linked || args.p_key !== linked)) return [401, { message: 'wh: device key not accepted' }];
       if (fn === 'wh_snapshot') return [200, snapshot()];
       if (fn === 'wh_jobs') return [200, { synced_at: now(), jobs }];
       if (fn === 'wh_photos') return [200, Object.fromEntries(args.p_ids.map(id => [id, (db.photoData || {})[id]]).filter(x => x[1]))];

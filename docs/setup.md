@@ -8,6 +8,8 @@
   otherwise the neutral placeholders in `brand-default/`. The deploy workflow fetches `brand/` from a private repo.
 - **Data** lives in Supabase, in new tables and functions whose names start with `wh_` (`supabase/migrations/`).
   The browser can only call the `wh_` functions, and each call needs the **device key**.
+  A page that hosts the app can give a device its own key instead: it defines `window.deviceKey`, an async function that
+  returns one, and replaces the database function `wh__linked_key_ok` (migration 010) to say which of its keys are good.
 - **Billing documents** are made by a Google Apps Script (`apps-script/`) that checks every 5 minutes and saves
   one PDF per Cart and Job code into a Drive folder.
 
