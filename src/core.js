@@ -134,11 +134,25 @@ async function sync({ full = false } = {}) {
     rerenderSoft();
   } catch (e) {
     S.lastError = e.message;
-    if (e.keyRejected) { S.key = null; await DB.del('kv', 'device_key'); S.setupMsg = 'The device key was not accepted. Enter it again.'; go('setup'); }
+    if (e.keyRejected) {
+      S.key = null; await DB.del('kv', 'device_key');
+      if (await linkDevice()) { S.lastError = null; syncAgain = true; } else { S.setupMsg = 'The device key was not accepted. Enter it again.'; go('setup'); }
+    }
   } finally {
     S.syncing = false; updateStatus();
     if (syncAgain) { syncAgain = false; if (S.outbox.length && !S.lastError) setTimeout(() => sync(), 0); }
   }
+}
+// A page that hosts the app can define window.deviceKey to give this device its own key (see docs/setup.md), so nobody
+// has to type the shared one. Returns whether the device is connected.
+async function linkDevice() {
+  if (typeof window.deviceKey !== 'function') return false;
+  try {
+    const k = await window.deviceKey(); if (!k) return false;
+    const snap = await rpc('wh_snapshot', { p_key: k });
+    S.key = k; S.snap = snap; S.setupMsg = ''; await DB.put('kv', k, 'device_key'); await DB.put('kv', snap, 'snapshot');
+    return true;
+  } catch (e) { console.warn(e); return false; }
 }
 async function loadJobs() {
   const j = await rpc('wh_jobs', { p_key: S.key });
@@ -609,7 +623,7 @@ async function boot() {
   }
   if ('serviceWorker' in navigator && location.protocol !== 'file:') setupUpdates();
   history.replaceState({ screen: 'boot' }, '');
-  if (!S.key) { go('setup'); return; }
+  if (!S.key && !(await linkDevice())) { go('setup'); return; }
   if (!S.snap) go('setup'); else if (!(await resumeSession())) go('signin');
   startSyncLoop(); sync({ full: !S.jobs.list.length || S.jobs.old });
 }

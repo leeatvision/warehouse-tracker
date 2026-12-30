@@ -335,6 +335,16 @@ try {
   });
   const dark = await newPage(T, { dark: true }); cur = dark;
   await step('dark mode', async () => { await connect(dark); await signIn(dark, 'Alex Manager', '2468'); await shot(dark, '50-dark-home'); });
+  // A page that hosts the app gives the device its own key, and another one when that stops working.
+  const linked = await newPage(T); cur = linked;
+  const syncNow = async () => { await linked.waitForFunction(() => !S.syncing); await linked.evaluate(() => sync()); };
+  await step('linked device', async () => {
+    await linked.exposeFunction('deviceKey', async () => mock.link());
+    await linked.goto(`http://localhost:${PORT}/`); await linked.waitForSelector("text=Who's working?"); await signIn(linked, 'Alex Manager', '2468');
+    mock.unlink(); await syncNow(); await settle(linked);
+    if (!(await linked.locator('.home').count()) || (await linked.evaluate(() => S.key)) !== 'linked-2') throw new Error('it did not get a new key by itself');
+    mock.unlink(true); await syncNow(); await linked.waitForSelector('#dk');
+  });
   const neutral = await newPage(T, { keepConfig: true });
   await step('neutral build shows placeholders', async () => { await neutral.goto(`http://localhost:${PORT}/`); await neutral.waitForSelector('#dk'); await shot(neutral, '60-as-built'); });
 } catch (e) {
