@@ -46,6 +46,9 @@ GitHub Pages is still on (Settings → Pages → Source: **GitHub Actions**), th
 
 ## Billing delivery (Google Apps Script)
 
+> **Being replaced:** a Supabase function in the owner's private engine repo saves these PDFs once
+> `select wh_drive_switch(true)` has been run. The script below then finds nothing to do, and stays only as the way back.
+
 Signed in to the Google account that can edit the billing folder:
 
 1. Open the billing folder in Drive. Copy the part of the address after `/folders/`. That is the folder id.
